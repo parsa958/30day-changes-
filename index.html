@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>چالش ۳۰ روزه رشد فردی</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--accent:#0072ff;--muted:#6b7280}
+  body{font-family: "Tahoma", "Helvetica", Arial, sans-serif;background:var(--bg);margin:0;padding:18px;color:#222}
+  header{text-align:center;margin-bottom:12px}
+  h1{margin:6px 0;color:var(--accent)}
+  p.lead{margin:0;color:var(--muted);font-size:14px}
+  .progress-wrap{background:#e6eefc;border-radius:999px;padding:6px;margin:14px 0;position:relative}
+  .progress-bar{height:14px;background:linear-gradient(90deg,#00c6ff,#0072ff);width:0;border-radius:999px;transition:width .35s ease}
+  .progress-info{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px}
+  #day-list{list-style:none;padding:0;margin:12px 0}
+  .day{background:var(--card);border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;align-items:flex-start;justify-content:space-between;box-shadow:0 3px 8px rgba(16,24,40,0.04);cursor:pointer;transition:transform .12s,box-shadow .12s}
+  .day:active{transform:translateY(1px)}
+  .day.checked{background:#e6fffa;text-decoration:line-through;color:#155724}
+  .left{display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:78%}
+  .day-number{font-weight:700;color:var(--accent);font-size:14px}
+  .title{font-weight:600;text-align:right;direction:rtl}
+  .tip{font-size:13px;color:var(--muted);text-align:right;direction:rtl}
+  .right{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:54px}
+  .check-icon{font-size:20px}
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:10px}
+  button{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+  button.secondary{background:#fff;color:var(--accent);border:1px solid #cfe3ff}
+  footer{margin-top:16px;text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:420px){ .left{max-width:72%} }
+</style>
+</head>
+<body>
+<header>
+  <h1>چالش ۳۰ روزه رشد فردی</h1>
+  <p class="lead">هر روز یک تمرین کوتاه — تیک بزن، پیشرفتت ذخیره می‌شود.</p>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-bar" id="progress-bar"></div>
+</div>
+<div class="progress-info"><span id="progress-text">0 از 30</span><span id="progress-percent">0%</span></div>
+
+<ul id="day-list"></ul>
+
+<div class="controls">
+  <button id="reset-btn" class="secondary">ریست پیشرفت</button>
+  <button id="export-btn">صادرات پیشرفت</button>
+</div>
+
+<footer>پیشرفت شما در مرورگر ذخیره می‌شود. (LocalStorage)</footer>
+
+<script>
+/* ====== لیست تمرین‌ها (عنوان و نکته کوتاه) ====== */
+const tasks = [
+  {title:"نوشتن لیست کارهای فردا شب قبل خواب", tip:"۳ کار مهم را بنویس و اولویت بده."},
+  {title:"خواندن یک متن کوتاه با صدای بلند", tip:"شمرده بخوان؛ به مکث‌ها دقت کن."},
+  {title:"مطالعه ۲۵ دقیقه + ۵ دقیقه استراحت (Pomodoro)", tip:"موبایل را دور بگذار."},
+  {title:"معرفی خود در ۱ دقیقه جلوی آینه", tip:"روی وضوح و اعتمادبنفس کار کن."},
+  {title:"مذاکره با خانواده برای ۳۰ دقیقه زمان مطالعه", tip:"دلیل و زمان مشخص بگو."},
+  {title:"مرور لیست کارها و حذف کارهای غیرضروری", tip:"کارهات رو اولویت‌بندی کن."},
+  {title:"گفتن یک داستان کوتاه", tip:"از تصویرسازی و احساس استفاده کن."},
+  {title:"نه گفتن محترمانه", tip:"پیشنهاد جایگزین بده."},
+  {title:"ثبت زمان واقعی صرف‌شده برای کارها", tip:"در پایان روز تحلیل کن."},
+  {title:"ارائه ۲ دقیقه‌ای درباره چیزی که خواندی", tip:"تماس چشمی و خلاصه‌گویی."},
+  {title:"برنامه‌ریزی هفتگی برای مطالعه", tip:"زمان ثابت برای دروس مهم بذار."},
+  {title:"خواندن با تاکید روی کلمات مهم", tip:"یک بار ضبط کن و گوش کن."},
+  {title:"شبیه‌سازی مذاکره خرید یک وسیله با دوست", tip:"دنبال برد-برد باش."},
+  {title:"حذف اعلان‌های موبایل برای ۲ ساعت", tip:"تمرکز را بالا می‌برد."},
+  {title:"پرسیدن سؤال باز از معلم یا دوست", tip:"سؤال‌هایی که جواب بله/خیر ندارند."},
+  {title:"بلاک زمانی برای مطالعه درس مهم", tip:"۴۵–۶۰ دقیقه تمرکز عمیق."},
+  {title:"توضیح یک مفهوم سخت به یک دانش‌آموز کوچکتر", tip:"ساده‌سازی نشان تسلط است."},
+  {title:"بازی نقش: مذاکره برای موضوع پروژه", tip:"گوش دادن فعال تمرین کن."},
+  {title:"حذف یک عادت اتلاف وقت و جایگزین کردن آن", tip:"کوچک و پایدار شروع کن."},
+  {title:"ضبط ویدیو ۳ دقیقه‌ای از سخنرانی خود", tip:"بعدش خودت را نقد کن."},
+  {title:"مدیریت انرژی: خواب کافی و زمان‌بندی", tip:"خواب خوب تمرکز را افزایش می‌دهد."},
+  {title:"بداهه‌گویی ۲ دقیقه‌ای روی موضوع تصادفی", tip:"تایمر بگذار و سریع شروع کن."},
+  {title:"مذاکره برای همکاری در یک پروژه گروهی", tip:"منافع مشترک را واضح کن."},
+  {title:"مرور ۳۰ روز گذشته و اصلاح برنامه", tip:"پیشرفت و نقاط قوتت را ببین."},
+  {title:"یک روز کامل با تکنیک Pomodoro", tip:"۶–۸ دوره پومودورو اجرا کن."},
+  {title:"ارائه ۵ دقیقه‌ای درباره یک موضوع درسی", tip:"اسلاید ساده و واضح بساز."},
+  {title:"سکوت مؤثر در مذاکره", tip:"بعد از پیشنهاد مکث کن."},
+  {title:"مدیریت وقفه‌ها در مطالعه (Stop–Resume)", tip:"بوکمارک ذهنی داشته باش."},
+  {title:"جمع‌بندی جلسه یا گفت‌وگو در ۳۰ ثانیه", tip:"اصل مطلب را بگو."},
+  {title:"اجرای ترکیبی: مدیریت زمان، ارائه و یک مذاکره کوتاه", tip:"همه آموخته‌ها را به کار ببر."}
+];
+
+/* ====== حالت ذخیره و بارگذاری ====== */
+const STORAGE_KEY = 'checklist30_progress_v1';
+let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+if(!Array.isArray(progress) || progress.length !== tasks.length){
+  progress = new Array(tasks.length).fill(false);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+}
+
+/* ====== عناصر صفحه ====== */
+const dayList = document.getElementById('day-list');
+const progressBar = document.getElementById('progress-bar');
+const progressText = document.getElementById('progress-text');
+const progressPercent = document.getElementById('progress-percent');
+const resetBtn = document.getElementById('reset-btn');
+const exportBtn = document.getElementById('export-btn');
+
+/* ====== رندر لیست و نوار پیشرفت ====== */
+function render(){
+  dayList.innerHTML = '';
+  let doneCount = 0;
+  tasks.forEach((t, i) => {
+    const li = document.createElement('li');
+    li.className = 'day' + (progress[i] ? ' checked' : '');
+    li.innerHTML = `
+      <div class="left">
+        <div class="day-number">روز ${i+1}</div>
+        <div class="title">${t.title}</div>
+        <div class="tip">${t.tip}</div>
+      </div>
+      <div class="right">
+        <div class="check-icon">${progress[i] ? '✅' : '◻️'}</div>
+      </div>
+    `;
+    li.addEventListener('click', ()=> {
+      progress[i] = !progress[i];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      render();
+    });
+    dayList.appendChild(li);
+    if(progress[i]) doneCount++;
+  });
+  const percent = Math.round((doneCount / tasks.length) * 100);
+  progressBar.style.width = percent + '%';
+  progressText.textContent = `${doneCount} از ${tasks.length}`;
+  progressPercent.textContent = `${percent}%`;
+}
+
+/* ====== دکمه‌ها ====== */
+resetBtn.addEventListener('click', ()=> {
+  if(confirm('آیا می‌خواهی همه تیک‌ها پاک شوند؟')) {
+    progress = new Array(tasks.length).fill(false);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    render();
+  }
+});
+
+exportBtn.addEventListener('click', ()=> {
+  const data = { date: new Date().toISOString(), progress, tasksCount: tasks.length };
+  const txt = JSON.stringify(data, null, 2);
+  const blob = new Blob([txt], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'checklist30_progress.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ====== اجرای اولیه ====== */
+render();
+</script>
+</body>
+</html>
